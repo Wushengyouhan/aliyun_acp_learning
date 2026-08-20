@@ -4,13 +4,24 @@ import requests
 from pathlib import Path
 import nltk
 
+
+def _get_nltk_base_dir() -> Path:
+    """阿里云 PAI-DSW 与本地开发共用：优先云端路径，否则回落到项目根目录。"""
+    cloud_dir = Path("/mnt/workspace/llm_learn/nltk_data")
+    if Path("/mnt/workspace").is_dir():
+        return cloud_dir
+    # load_key.py → config/ → course_core/ → 大模型ACP认证教程/ → 项目根
+    project_root = Path(__file__).resolve().parents[3]
+    return project_root / "llm_learn" / "nltk_data"
+
+
 def load_nltk():
     """
     检查并加载 NLTK 离线资源。
     核心逻辑：将资源解压到 LlamaIndex 强制要求的 _static/nltk_cache 子目录下。
     """
-    # 1. 基础根目录
-    base_dir = Path("/mnt/workspace/llm_learn/nltk_data")
+    # 1. 基础根目录（云端: /mnt/workspace/llm_learn/nltk_data）
+    base_dir = _get_nltk_base_dir()
     
     # 2. 【关键】LlamaIndex 真正搜索的物理深层目录
     # 如果不解压到这里，它就会报 LookupError
